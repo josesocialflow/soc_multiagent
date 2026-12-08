@@ -1,0 +1,23 @@
+# Stack de agentes (si no usas el requirements.txt de la raíz del curso)
+langchain>=0.3
+langchain-core>=0.3
+langchain-openai>=0.2
+langchain-tavily>=0.2
+langgraph>=0.2
+langgraph-supervisor>=0.0.20
+vt-py>=0.19
+google-api-python-client>=2.0
+google-auth>=2.0
+google-auth-oauthlib>=1.0
+python-dotenv>=1.0
+requests>=2.31
+
+# API HTTP y dashboard
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+streamlit>=1.36
+
+# Tests
+pytest>=8.0
+httpx>=0.27

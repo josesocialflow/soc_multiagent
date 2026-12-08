@@ -1,0 +1,198 @@
+EJEMPLOS DE CONSULTAS A LA API DESDE LA TERMINAL
+================================================
+
+Requisitos:
+- API en marcha:  uvicorn app:app --reload --port 8000
+- curl instalado. Opcional: jq para formatear JSON.
+- Base URL por defecto: http://localhost:8000
+  Si usas otro puerto/host, cambia BASE.
+
+Define una variable para no repetir la URL (en la misma terminal):
+BASE=http://localhost:8000
+
+Los datos de las alertas son ficticios (rangos RFC 5737, dominios .example
+y hash EICAR), seguros de usar.
+
+
+--------------------------------------------------------------------
+0) COMPROBAR QUE LA API ESTA VIVA
+--------------------------------------------------------------------
+curl -s "$BASE/health"
+
+Respuesta esperada:
+{"status":"ok","schema_version":"1.0"}
+
+http://localhost:8000/health | python3 -m json.tool
+
+
+--------------------------------------------------------------------
+1) CREAR UNA ALERTA MINIMA (POST)
+--------------------------------------------------------------------
+curl -s -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alerta": "Alerta EDR: conexion desde 185.220.101.1 a hxxp://evil[.]example/payload con hash d41d8cd98f00b204e9800998ecf8427e"
+  }'
+
+Respuesta 202 (aceptada):
+{"incident_id":"SOC-YYYYMMDD-HHMMSS-XXXXXXXX","estado":"en_cola","url":"/v1/incidents/..."}
+
+Para ver tambien las cabeceras HTTP (codigo de estado), añade -i:
+curl -s -i -X POST "$BASE/v1/incidents" ...
+
+curl -s -X POST http://localhost:8000/v1/incidents   -H "Content-Type: application/json"   -d '{
+    "alerta": "Alerta EDR: conexión desde 185.220.101.1 hacia hxxp://evil.com con hash d41d8cd98f00b204e9800998ecf8427e",
+    "incluir_debug": false
+  }'
+
+curl -s http://localhost:8000/v1/incidents/SOC-20261207-210252-2788f16d
+
+--------------------------------------------------------------------
+2) LOS 4 ESCENARIOS DE ejemplos_alertas.txt
+--------------------------------------------------------------------
+
+--- Escenario 1: Malware (descarga de binario) ---
+curl -s -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alerta": "Alerta de seguridad detectada:\n- Tipo de amenaza: Malware Detection\n- Severidad declarada: High\n- Fuente: EDR\n- IP origen: 185.220.101.1\n- IP destino: 10.0.0.42\n- URL sospechosa: hxxp://malicious-cdn.example/payload.bin\n- Hash de archivo: 44d88612fea8a8f36de82e1278abb02f\n- Descripcion: descarga de binario desde una IP de reputacion dudosa.",
+    "incident_id": "SOC-EJEMPLO-MALWARE-001"
+  }'
+
+--- Escenario 2: Phishing (pagina de login falsa) ---
+curl -s -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alerta": "Alerta de seguridad detectada:\n- Tipo de amenaza: Phishing Attempt\n- Severidad declarada: Medium\n- Fuente: Email Gateway\n- IP origen: 203.0.113.45\n- URL sospechosa: hxxp://secure-login-verify.example/accounts\n- Descripcion: correo que suplanta al proveedor de correo con enlace a pagina de login falsa.",
+    "incident_id": "SOC-EJEMPLO-PHISHING-001"
+  }'
+
+--- Escenario 3: Port Scan ---
+curl -s -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alerta": "Alerta de seguridad detectada:\n- Tipo de amenaza: Port Scan\n- Severidad declarada: Low\n- Fuente: IDS\n- IP origen: 198.51.100.23\n- IP destino: 10.0.0.15\n- Descripcion: escaneo de multiples puertos (22, 80, 443 y 3389) en menos de 60 segundos.",
+    "incident_id": "SOC-EJEMPLO-PORTSCAN-001"
+  }'
+
+--- Escenario 4: Acceso no autorizado a cuenta privilegiada ---
+curl -s -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alerta": "Alerta de seguridad detectada:\n- Tipo de amenaza: Unauthorized Access\n- Severidad declarada: Critical\n- Fuente: SIEM\n- IP origen: 192.0.2.77\n- Descripcion: multiples intentos fallidos de inicio de sesion seguidos de un acceso exitoso desde una ubicacion inusual.",
+    "incident_id": "SOC-EJEMPLO-ACCESO-001"
+  }'
+
+
+--------------------------------------------------------------------
+3) CREAR UNA ALERTA CON DEBUG (mensajes del grafo)
+--------------------------------------------------------------------
+curl -s -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alerta": "Alerta EDR: hash de prueba 44d88612fea8a8f36de82e1278abb02f",
+    "incluir_debug": true
+  }'
+
+
+--------------------------------------------------------------------
+4) LISTAR INCIDENTES (paginado)
+--------------------------------------------------------------------
+curl -s "$BASE/v1/incidents?limit=10&offset=0"
+
+Con jq (si lo tienes instalado):
+curl -s "$BASE/v1/incidents?limit=10&offset=0" | jq
+curl -s "$BASE/v1/incidents?limit=10&offset=0" | jq '.items[] | {incident_id, estado, veredicto, severidad}'
+
+Notas:
+- limit va de 1 a 200 (por defecto 50).
+- offset empieza en 0.
+
+
+--------------------------------------------------------------------
+5) CONSULTAR UN INCIDENTE CONCRETO
+--------------------------------------------------------------------
+ID=SOC-EJEMPLO-MALWARE-001
+curl -s "$BASE/v1/incidents/$ID"
+curl -s "$BASE/v1/incidents/$ID" | jq
+
+Si no existe, responde 404.
+
+
+--------------------------------------------------------------------
+6) SEGUIR EL ESTADO HASTA QUE TERMINE
+--------------------------------------------------------------------
+# Opcion A: refresco cada 2 segundos
+watch -n 2 "curl -s $BASE/v1/incidents/$ID"
+
+# Opcion B: bucle hasta estado final
+while true; do
+  ESTADO=$(curl -s "$BASE/v1/incidents/$ID" | jq -r '.estado')
+  echo "Estado: $ESTADO"
+  if [ "$ESTADO" = "completado" ] || [ "$ESTADO" = "error" ]; then
+    break
+  fi
+  sleep 2
+done
+
+Estados posibles: en_cola, en_proceso, completado, error.
+El resultado del analisis completo esta en el campo "resultado".
+
+
+--------------------------------------------------------------------
+7) IDEMPOTENCIA Y ERRORES
+--------------------------------------------------------------------
+# Mismo incident_id + misma alerta -> 200 (no reanaliza)
+curl -s -i -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{"alerta":"Alerta de prueba","incident_id":"SOC-EJEMPLO-MALWARE-001"}'
+
+# Mismo incident_id + otra alerta -> 409 Conflict
+curl -s -i -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{"alerta":"Otra alerta distinta","incident_id":"SOC-EJEMPLO-MALWARE-001"}'
+
+# Alerta vacia -> 422 Unprocessable Entity
+curl -s -i -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{"alerta":""}'
+
+Codigos esperados:
+- 202: aceptada y en cola.
+- 200: ya existia (idempotente) y devuelve el registro/resultado.
+- 409: el ID existe con otro contenido.
+- 422: payload invalido (por ejemplo, alerta vacia).
+- 503: no se pudo registrar el incidente (reintenta).
+
+
+--------------------------------------------------------------------
+8) EXTRAER EL ID DE LA RESPUESTA
+--------------------------------------------------------------------
+# Crea una alerta y guarda su incident_id en una variable
+ID=$(curl -s -X POST "$BASE/v1/incidents" \
+  -H "Content-Type: application/json" \
+  -d '{"alerta":"Alerta de prueba rapida"}' | jq -r '.incident_id')
+echo "$ID"
+curl -s "$BASE/v1/incidents/$ID" | jq
+
+
+--------------------------------------------------------------------
+9) SI USAS OTRA URL O PUERTO
+--------------------------------------------------------------------
+BASE=http://localhost:8010
+curl -s "$BASE/health"
+
+O mediante variable de entorno al arrancar el dashboard/otros clientes:
+export SOC_API_URL=http://localhost:8010
+
+
+--------------------------------------------------------------------
+NOTAS
+--------------------------------------------------------------------
+- La API no tiene endpoint DELETE: no se pueden borrar incidentes por HTTP.
+- El endpoint interactivo de documentacion es: http://localhost:8000/docs
+  (Swagger UI permite probar todo sin escribir curl).
+- El texto de "alerta" admite IOCs ofuscados (hxxp, [.], (.), etc.); el
+  sistema los normaliza al extraerlos.
+- Si defines variables como BASE o ID en una terminal y luego abres otra,
+  vuelve a definirlas.

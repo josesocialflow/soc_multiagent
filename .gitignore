@@ -1,0 +1,18 @@
+# Secretos y credenciales
+.env
+credentials.json
+token.json
+
+# Base de datos SQLite
+incidents.db
+incidents.db-wal
+incidents.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Streamlit
+.streamlit/secrets.toml

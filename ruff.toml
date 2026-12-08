@@ -1,0 +1,6 @@
+# Configuración de Ruff para el proyecto SOC multiagente.
+# Este directorio es la raíz del repo, así que los módulos locales
+# (service, storage, ids, soc_schemas, tests...) son "first-party".
+src = ["."]
+line-length = 88
+target-version = "py312"

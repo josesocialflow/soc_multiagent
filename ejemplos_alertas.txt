@@ -1,0 +1,132 @@
+EJEMPLOS DE ALERTAS PARA EL DASHBOARD DEL SOC MULTIAGENTE
+========================================================
+
+Cómo usarlos:
+- Copia cada valor en el campo correspondiente del formulario del dashboard.
+- Solo es obligatorio rellenar al menos un IOC (IP, URL o hash) o la descripción.
+- La "Severidad declarada" es informativa: la severidad real la decide el analista.
+- Deja "Incluir debug" desmarcado salvo que quieras depuración.
+- Los IPs usados pertenecen a rangos de documentación (RFC 5737: 192.0.2.0/24,
+  198.51.100.0/24, 203.0.113.0/24), los dominios terminan en .example y el hash
+  es el de prueba EICAR. Todo es ficticio y seguro de usar.
+
+
+--------------------------------------------------------------------
+EJEMPLO 1 — Malware: descarga de binario sospechoso
+--------------------------------------------------------------------
+Tipo de amenaza:          Malware Detection
+Severidad declarada:      High
+Fuente / sensor:          EDR
+IP origen:                185.220.101.1
+IP destino:               10.0.0.42
+URL sospechosa:           hxxp://malicious-cdn.example/payload.bin
+Hash de archivo:          44d88612fea8a8f36de82e1278abb02f
+Descripción del incidente: El EDR detectó la descarga de un binario desde una
+                          IP de reputación dudosa hacia un host del área de
+                          finanzas; el proceso intentó persistencia.
+ID del incidente:         SOC-EJEMPLO-MALWARE-001
+Incluir debug:            No
+
+Texto que enviará el dashboard:
+Alerta de seguridad detectada:
+- Tipo de amenaza: Malware Detection
+- Severidad declarada: High
+- Fuente: EDR
+- IP origen: 185.220.101.1
+- IP destino: 10.0.0.42
+- URL sospechosa: hxxp://malicious-cdn.example/payload.bin
+- Hash de archivo: 44d88612fea8a8f36de82e1278abb02f
+- Descripción: El EDR detectó la descarga de un binario desde una IP de
+  reputación dudosa hacia un host del área de finanzas; el proceso intentó
+  persistencia.
+
+
+--------------------------------------------------------------------
+EJEMPLO 2 — Phishing: página de login falsa
+--------------------------------------------------------------------
+Tipo de amenaza:          Phishing Attempt
+Severidad declarada:      Medium
+Fuente / sensor:          Email Gateway
+IP origen:                203.0.113.45
+IP destino:
+URL sospechosa:           hxxp://secure-login-verify.example/accounts
+Hash de archivo:
+Descripción del incidente: Correo que suplanta al proveedor de correo interno
+                          con un enlace a una página de inicio de sesión falsa
+                          para robar credenciales.
+ID del incidente:         SOC-EJEMPLO-PHISHING-001
+Incluir debug:            No
+
+Texto que enviará el dashboard:
+Alerta de seguridad detectada:
+- Tipo de amenaza: Phishing Attempt
+- Severidad declarada: Medium
+- Fuente: Email Gateway
+- IP origen: 203.0.113.45
+- URL sospechosa: hxxp://secure-login-verify.example/accounts
+- Descripción: Correo que suplanta al proveedor de correo interno con un enlace
+  a una página de inicio de sesión falsa para robar credenciales.
+
+
+--------------------------------------------------------------------
+EJEMPLO 3 — Port Scan: escaneo de puertos
+--------------------------------------------------------------------
+Tipo de amenaza:          Port Scan
+Severidad declarada:      Low
+Fuente / sensor:          IDS
+IP origen:                198.51.100.23
+IP destino:               10.0.0.15
+URL sospechosa:
+Hash de archivo:
+Descripción del incidente: Escaneo de múltiples puertos (22, 80, 443 y 3389)
+                          sobre un servidor interno en menos de 60 segundos.
+ID del incidente:         SOC-EJEMPLO-PORTSCAN-001
+Incluir debug:            No
+
+Texto que enviará el dashboard:
+Alerta de seguridad detectada:
+- Tipo de amenaza: Port Scan
+- Severidad declarada: Low
+- Fuente: IDS
+- IP origen: 198.51.100.23
+- IP destino: 10.0.0.15
+- Descripción: Escaneo de múltiples puertos (22, 80, 443 y 3389) sobre un
+  servidor interno en menos de 60 segundos.
+
+
+--------------------------------------------------------------------
+EJEMPLO 4 — Acceso no autorizado a cuenta privilegiada
+--------------------------------------------------------------------
+Tipo de amenaza:          Unauthorized Access
+Severidad declarada:      Critical
+Fuente / sensor:          SIEM
+IP origen:                192.0.2.77
+IP destino:
+URL sospechosa:
+Hash de archivo:
+Descripción del incidente: Múltiples intentos fallidos de inicio de sesión en
+                          cuentas privilegiadas, seguidos de un acceso exitoso
+                          desde una ubicación geográfica inusual.
+ID del incidente:         SOC-EJEMPLO-ACCESO-001
+Incluir debug:            No
+
+Texto que enviará el dashboard:
+Alerta de seguridad detectada:
+- Tipo de amenaza: Unauthorized Access
+- Severidad declarada: Critical
+- Fuente: SIEM
+- IP origen: 192.0.2.77
+- Descripción: Múltiples intentos fallidos de inicio de sesión en cuentas
+  privilegiadas, seguidos de un acceso exitoso desde una ubicación geográfica
+  inusual.
+
+
+--------------------------------------------------------------------
+NOTAS
+--------------------------------------------------------------------
+- Si dejas vacío el "ID del incidente", la API lo genera automáticamente con
+  formato SOC-YYYYMMDD-HHMMSS-XXXXXXXX.
+- Si reutilizas un ID con exactamente la misma alerta, la API responde 200
+  (idempotente). Si es el mismo ID con otro texto, responde 409.
+- Tras enviar, el monitor del dashboard consultará el estado hasta que pase a
+  "completado" o "error" (con auto-refresh activo).

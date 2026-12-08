@@ -1,0 +1,15 @@
+{
+  "typeCheckingMode": "basic",
+  "venvPath": "../..",
+  "venv": ".venv",
+  "executionEnvironments": [
+    {
+      "root": "."
+    }
+  ],
+  "exclude": [
+    "**/.venv",
+    "**/node_modules",
+    "**/__pycache__"
+  ]
+}
