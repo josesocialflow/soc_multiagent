@@ -126,11 +126,6 @@ cp .env.example .env
 | `SOC_DB_PATH` | Ruta de SQLite (por defecto `incidents.db`) |
 | `SOC_API_URL` | URL que usa el dashboard |
 
-### 3. Ejecuta siempre desde este directorio
-
-```bash
-cd Tema06/soc_multiagent
-```
 
 Así se carga el `.env` y resuelven los imports planos (`from config import config`, `from tools import ...`).
 
