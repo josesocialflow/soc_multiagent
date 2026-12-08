@@ -127,7 +127,9 @@ cp .env.example .env
 | `SOC_API_URL` | URL que usa el dashboard |
 
 
-Así se carga el `.env` y resuelven los imports planos (`from config import config`, `from tools import ...`).
+### 3. Ejecuta desde su directorio
+ 
+Esto es necesariso, porque así se carga el `.env` y resuelven los imports planos (`from config import config`, `from tools import ...`).
 
 ## 🖥️ Uso
 
